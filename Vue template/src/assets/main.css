@@ -1,0 +1,36 @@
+@import './base.css';
+
+/* Kleuren van de maaltafel-oefening */
+:root {
+  --maal-primair: #6d5efc;
+  --maal-primair-diep: #4b3fd1;
+  --maal-goed: #22a06b;
+  --maal-goed-diep: #178053;
+  --maal-fout: #e8590c;
+  --maal-fout-diep: #c2410c;
+  --maal-ster: #f5b70a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --maal-primair: #9d92ff;
+    --maal-primair-diep: #6d5efc;
+    --maal-goed: #3ddc97;
+    --maal-goed-diep: #22a06b;
+    --maal-fout: #ff9f5a;
+    --maal-fout-diep: #e8590c;
+  }
+}
+
+#app {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+  font-weight: normal;
+}
+
+@media (max-width: 30rem) {
+  #app {
+    padding: 1.5rem 0.75rem 3rem;
+  }
+}

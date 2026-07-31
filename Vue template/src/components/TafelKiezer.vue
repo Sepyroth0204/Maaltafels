@@ -1,0 +1,325 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import type { BewerkingKeuze, Instellingen } from '@/composables/useQuiz'
+import { STANDAARD_INSTELLINGEN } from '@/composables/useQuiz'
+import { laatsteNaam } from '@/composables/useScorebord'
+
+const props = defineProps<{
+  vorige?: Instellingen
+}>()
+
+const emit = defineEmits<{
+  start: [instellingen: Instellingen]
+}>()
+
+const ALLE_TAFELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const AANTAL_KEUZES = [10, 20, 30]
+
+const BEWERKINGEN: { waarde: BewerkingKeuze; label: string }[] = [
+  { waarde: 'maal', label: '7 × 8' },
+  { waarde: 'deel', label: '56 : 7' },
+  { waarde: 'beide', label: 'Door elkaar' },
+]
+
+const LIMIETEN: { waarde: number; label: string }[] = [
+  { waarde: 15, label: 'Rustig\n15 sec' },
+  { waarde: 10, label: 'Normaal\n10 sec' },
+  { waarde: 5, label: 'Snel\n5 sec' },
+  { waarde: 0, label: 'Geen klok' },
+]
+
+const vertrek = props.vorige ?? STANDAARD_INSTELLINGEN
+
+const naam = ref(vertrek.naam || laatsteNaam())
+const gekozen = ref<number[]>([...vertrek.tafels])
+const aantal = ref(vertrek.aantal)
+const bewerking = ref<BewerkingKeuze>(vertrek.bewerking)
+const limiet = ref(vertrek.limietSeconden)
+
+const heeftNaam = computed(() => naam.value.trim().length > 0)
+const magStarten = computed(() => heeftNaam.value && gekozen.value.length > 0)
+
+function wissel(tafel: number) {
+  gekozen.value = gekozen.value.includes(tafel)
+    ? gekozen.value.filter((t) => t !== tafel)
+    : [...gekozen.value, tafel].sort((a, b) => a - b)
+}
+
+function kiesAlles() {
+  gekozen.value = [...ALLE_TAFELS]
+}
+
+function kiesNiets() {
+  gekozen.value = []
+}
+
+function starten() {
+  if (!magStarten.value) return
+  emit('start', {
+    naam: naam.value.trim(),
+    tafels: gekozen.value,
+    aantal: aantal.value,
+    bewerking: bewerking.value,
+    limietSeconden: limiet.value,
+  })
+}
+</script>
+
+<template>
+  <section class="kiezer">
+    <label class="naam">
+      <span>Wie speelt er?</span>
+      <input
+        v-model="naam"
+        type="text"
+        maxlength="16"
+        autocomplete="off"
+        placeholder="Jouw naam"
+        @keyup.enter="starten"
+      />
+    </label>
+
+    <h2>Welke tafels?</h2>
+    <div class="tegels">
+      <button
+        v-for="tafel in ALLE_TAFELS"
+        :key="tafel"
+        type="button"
+        class="tegel"
+        :class="{ actief: gekozen.includes(tafel) }"
+        :aria-pressed="gekozen.includes(tafel)"
+        @click="wissel(tafel)"
+      >
+        {{ tafel }}
+      </button>
+    </div>
+
+    <div class="snelkeuze">
+      <button type="button" class="link" @click="kiesAlles">Alles aan</button>
+      <button type="button" class="link" @click="kiesNiets">Alles uit</button>
+    </div>
+
+    <h2>Maal of delen?</h2>
+    <div class="rij rij--drie">
+      <button
+        v-for="keuze in BEWERKINGEN"
+        :key="keuze.waarde"
+        type="button"
+        class="tegel tegel--plat"
+        :class="{ actief: bewerking === keuze.waarde }"
+        :aria-pressed="bewerking === keuze.waarde"
+        @click="bewerking = keuze.waarde"
+      >
+        {{ keuze.label }}
+      </button>
+    </div>
+
+    <h2>Hoeveel sommen?</h2>
+    <div class="rij rij--drie">
+      <button
+        v-for="keuze in AANTAL_KEUZES"
+        :key="keuze"
+        type="button"
+        class="tegel tegel--plat"
+        :class="{ actief: aantal === keuze }"
+        :aria-pressed="aantal === keuze"
+        @click="aantal = keuze"
+      >
+        {{ keuze }}
+      </button>
+    </div>
+
+    <h2>Hoeveel tijd per som?</h2>
+    <div class="rij rij--vier">
+      <button
+        v-for="keuze in LIMIETEN"
+        :key="keuze.waarde"
+        type="button"
+        class="tegel tegel--plat tegel--klok"
+        :class="{ actief: limiet === keuze.waarde }"
+        :aria-pressed="limiet === keuze.waarde"
+        @click="limiet = keuze.waarde"
+      >
+        {{ keuze.label }}
+      </button>
+    </div>
+
+    <button type="button" class="start" :disabled="!magStarten" @click="starten">Starten</button>
+    <p v-if="!heeftNaam" class="hint">Vul eerst je naam in.</p>
+    <p v-else-if="gekozen.length === 0" class="hint">Kies minstens één tafel.</p>
+    <p v-else class="hint">Hoe sneller je antwoordt, hoe meer punten je verdient.</p>
+  </section>
+</template>
+
+<style scoped>
+.kiezer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  margin-top: 0.75rem;
+}
+
+.naam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 18rem;
+}
+
+.naam span {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.naam input {
+  font-family: inherit;
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-heading);
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 3px solid var(--color-border-hover);
+  border-radius: 1rem;
+  background: var(--color-background-soft);
+}
+
+.naam input:focus {
+  border-color: var(--maal-primair);
+  outline: none;
+}
+
+.tegels {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.rij {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.rij--drie {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rij--vier {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tegel {
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-heading);
+  aspect-ratio: 1;
+  border: 3px solid var(--color-border-hover);
+  border-radius: 1rem;
+  background: var(--color-background-soft);
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.tegel--plat {
+  aspect-ratio: auto;
+  font-size: 1.1rem;
+  padding: 0.65rem 0.25rem;
+}
+
+.tegel--klok {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+
+.tegel:hover {
+  border-color: var(--maal-primair);
+}
+
+.tegel:active {
+  transform: scale(0.94);
+}
+
+.tegel.actief {
+  background: var(--maal-primair);
+  border-color: var(--maal-primair);
+  color: #fff;
+}
+
+.snelkeuze {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.link {
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--maal-primair);
+  background: none;
+  border: 0;
+  padding: 0.25rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.start {
+  font-family: inherit;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--maal-goed);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 3.5rem;
+  margin-top: 1.5rem;
+  cursor: pointer;
+  box-shadow: 0 6px 0 var(--maal-goed-diep);
+  transition: transform 0.12s ease;
+}
+
+.start:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--maal-goed-diep);
+}
+
+.start:disabled {
+  background: var(--color-border-hover);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.hint {
+  font-size: 0.9rem;
+  opacity: 0.75;
+  text-align: center;
+}
+
+@media (max-width: 30rem) {
+  .tegels {
+    gap: 0.5rem;
+  }
+
+  .tegel {
+    font-size: 1.2rem;
+    border-radius: 0.75rem;
+  }
+}
+</style>
