@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import type { BewerkingKeuze, Instellingen } from '@/composables/useQuiz'
 import { gemiddeldePunten, STANDAARD_INSTELLINGEN } from '@/composables/useQuiz'
-import { laatsteNaam } from '@/composables/useScorebord'
+import { laatsteNaam, useScorebord } from '@/composables/useScorebord'
+import ScoreBord from './ScoreBord.vue'
 
 const props = defineProps<{
   vorige?: Instellingen
@@ -42,6 +43,13 @@ const magStarten = computed(() => heeftNaam.value && gekozen.value.length > 0)
 /** Vooraf laten zien wat deze keuze oplevert: makkelijke tafels tellen lichter. */
 const puntenPerSom = computed(() => gemiddeldePunten(gekozen.value, bewerking.value, limiet.value))
 const rondeWaarde = computed(() => puntenPerSom.value * aantal.value)
+
+const { ranglijst, wijzig, verwijder, wis } = useScorebord()
+
+// Het bord staat dichtgeklapt zodat het startscherm overzichtelijk blijft. Het
+// volgt het gekozen aantal sommen, want daar gaat de ranglijst per stuk over.
+const toonBord = ref(false)
+const bordPosten = computed(() => ranglijst(aantal.value))
 
 function wissel(tafel: number) {
   gekozen.value = gekozen.value.includes(tafel)
@@ -162,6 +170,24 @@ function starten() {
       Moeilijke tafels, delen en een strakke klok leveren meer punten op. Drie juiste antwoorden op
       rij geven bonus.
     </p>
+
+    <button
+      type="button"
+      class="link bord-schakelaar"
+      :aria-expanded="toonBord"
+      @click="toonBord = !toonBord"
+    >
+      {{ toonBord ? 'Scorebord verbergen' : 'Scorebord bekijken' }}
+    </button>
+
+    <ScoreBord
+      v-if="toonBord"
+      :posten="bordPosten"
+      :aantal="aantal"
+      @wissen="wis"
+      @wijzigen="wijzig"
+      @verwijderen="verwijder"
+    />
   </section>
 </template>
 
@@ -356,6 +382,11 @@ h2 {
   font-size: 0.9rem;
   opacity: 0.75;
   text-align: center;
+}
+
+.bord-schakelaar {
+  margin-top: 0.5rem;
+  font-weight: 700;
 }
 
 @media (max-width: 30rem) {
