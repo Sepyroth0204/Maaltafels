@@ -24,7 +24,7 @@ defineEmits<{
   andereTafels: []
 }>()
 
-const { ranglijst, wis } = useScorebord()
+const { ranglijst, wijzig, verwijder, wis } = useScorebord()
 
 const alleGoed = computed(() => props.aantalGoed === props.totaal && props.totaal > 0)
 
@@ -105,6 +105,8 @@ const plaats = computed(() =>
       :aantal="totaal"
       :markeer-id="postId"
       @wissen="wis"
+      @wijzigen="wijzig"
+      @verwijderen="verwijder"
     />
 
     <div class="knoppen">

@@ -1,10 +1,19 @@
 import { ref } from 'vue'
 import type { BewerkingKeuze } from './useQuiz'
 
-const SLEUTEL = 'maaltafels-scorebord-v1'
+/**
+ * v2: de puntentelling weegt sinds kort de moeilijkheid van elke som mee. Oude
+ * uitslagen zijn daardoor niet meer te vergelijken, dus die laten we achter
+ * onder de vorige sleutel in plaats van ze in dezelfde ranglijst te mengen.
+ */
+const SLEUTEL = 'maaltafels-scorebord-v2'
 const NAAM_SLEUTEL = 'maaltafels-naam'
 /** Zo veel uitslagen bewaren we; daarna vallen de oudste weg. */
 const MAX_POSTEN = 200
+/** Bovengrens bij het handmatig bijstellen, zodat een typfout het bord niet sloopt. */
+export const MAX_PUNTEN = 99999
+/** Even lang als het naamveld in het startscherm. */
+export const MAX_NAAM = 16
 
 export interface Scorepost {
   id: string
@@ -84,10 +93,38 @@ export function useScorebord() {
     return ranglijst(aantal).findIndex((post) => post.id === id) + 1
   }
 
+  /**
+   * Handmatig bijstellen door een volwassene: een naam rechtzetten of punten
+   * corrigeren. Ongeldige invoer laat de post ongemoeid in plaats van hem te
+   * bederven.
+   */
+  function wijzig(id: string, aanpassing: Partial<Pick<Scorepost, 'naam' | 'punten'>>) {
+    posten.value = posten.value.map((post) => {
+      if (post.id !== id) return post
+
+      const naam = aanpassing.naam?.trim().slice(0, MAX_NAAM)
+      const punten = aanpassing.punten
+      return {
+        ...post,
+        naam: naam ? naam : post.naam,
+        punten:
+          punten !== undefined && Number.isFinite(punten)
+            ? Math.min(MAX_PUNTEN, Math.max(0, Math.round(punten)))
+            : post.punten,
+      }
+    })
+    schrijf(posten.value)
+  }
+
+  function verwijder(id: string) {
+    posten.value = posten.value.filter((post) => post.id !== id)
+    schrijf(posten.value)
+  }
+
   function wis() {
     posten.value = []
     schrijf(posten.value)
   }
 
-  return { posten, bewaar, ranglijst, plaatsVan, wis }
+  return { posten, bewaar, ranglijst, plaatsVan, wijzig, verwijder, wis }
 }

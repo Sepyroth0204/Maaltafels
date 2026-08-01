@@ -1,8 +1,8 @@
 import { beforeEach, describe, it, expect } from 'vitest'
 
-import { useScorebord, type Scorepost } from '../useScorebord'
+import { MAX_PUNTEN, useScorebord, type Scorepost } from '../useScorebord'
 
-const { bewaar, ranglijst, plaatsVan, wis } = useScorebord()
+const { bewaar, ranglijst, plaatsVan, wijzig, verwijder, wis } = useScorebord()
 
 function uitslag(extra: Partial<Omit<Scorepost, 'id' | 'datum'>> = {}) {
   return bewaar({
@@ -50,5 +50,62 @@ describe('useScorebord', () => {
     wis()
 
     expect(ranglijst(10)).toEqual([])
+  })
+})
+
+describe('handmatig bijstellen', () => {
+  beforeEach(wis)
+
+  it('past punten aan en sorteert de ranglijst opnieuw', () => {
+    uitslag({ naam: 'Sam', punten: 120 })
+    const noor = uitslag({ naam: 'Noor', punten: 100 })
+
+    wijzig(noor, { punten: 200 })
+
+    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Noor', 'Sam'])
+    expect(plaatsVan(noor, 10)).toBe(1)
+  })
+
+  it('past een naam aan zonder de rest van de uitslag te raken', () => {
+    const id = uitslag({ naam: 'Wout', punten: 130, goed: 9 })
+
+    wijzig(id, { naam: '  Wouter  ' })
+
+    const post = ranglijst(10)[0]!
+    expect(post.naam).toBe('Wouter')
+    expect(post.punten).toBe(130)
+    expect(post.goed).toBe(9)
+  })
+
+  it('houdt onmogelijke punten binnen de perken', () => {
+    const id = uitslag({ punten: 100 })
+
+    wijzig(id, { punten: -50 })
+    expect(ranglijst(10)[0]?.punten).toBe(0)
+
+    wijzig(id, { punten: 12.6 })
+    expect(ranglijst(10)[0]?.punten).toBe(13)
+
+    wijzig(id, { punten: 10 ** 9 })
+    expect(ranglijst(10)[0]?.punten).toBe(MAX_PUNTEN)
+  })
+
+  it('laat de uitslag met rust bij lege of onzinnige invoer', () => {
+    const id = uitslag({ naam: 'Lotte', punten: 140 })
+
+    wijzig(id, { naam: '   ' })
+    wijzig(id, { punten: Number.NaN })
+
+    expect(ranglijst(10)[0]?.naam).toBe('Lotte')
+    expect(ranglijst(10)[0]?.punten).toBe(140)
+  })
+
+  it('verwijdert een losse uitslag en laat de andere staan', () => {
+    const weg = uitslag({ naam: 'Weg', punten: 150 })
+    uitslag({ naam: 'Blijft', punten: 120 })
+
+    verwijder(weg)
+
+    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Blijft'])
   })
 })
