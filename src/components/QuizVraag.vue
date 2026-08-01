@@ -76,7 +76,8 @@ function rond(gegeven: number | null) {
   verstreken.value = duurMs
 
   const goed = gegeven !== null && gegeven === juist.value
-  verdiend.value = goed ? puntenVoor(duurMs, props.limietSeconden) : 0
+  // props.reeks is de stand vóór dit antwoord; een juiste maakt hem een langer.
+  verdiend.value = goed ? puntenVoor(props.som, duurMs, props.limietSeconden, props.reeks + 1) : 0
   status.value = gegeven === null ? 'traag' : goed ? 'goed' : 'fout'
   emit('antwoord', gegeven, duurMs)
 

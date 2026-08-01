@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { BewerkingKeuze, Instellingen } from '@/composables/useQuiz'
-import { STANDAARD_INSTELLINGEN } from '@/composables/useQuiz'
+import { gemiddeldePunten, STANDAARD_INSTELLINGEN } from '@/composables/useQuiz'
 import { laatsteNaam } from '@/composables/useScorebord'
 
 const props = defineProps<{
@@ -38,6 +38,10 @@ const limiet = ref(vertrek.limietSeconden)
 
 const heeftNaam = computed(() => naam.value.trim().length > 0)
 const magStarten = computed(() => heeftNaam.value && gekozen.value.length > 0)
+
+/** Vooraf laten zien wat deze keuze oplevert: makkelijke tafels tellen lichter. */
+const puntenPerSom = computed(() => gemiddeldePunten(gekozen.value, bewerking.value, limiet.value))
+const rondeWaarde = computed(() => puntenPerSom.value * aantal.value)
 
 function wissel(tafel: number) {
   gekozen.value = gekozen.value.includes(tafel)
@@ -144,10 +148,20 @@ function starten() {
       </button>
     </div>
 
+    <p v-if="gekozen.length > 0" class="waarde">
+      <span class="waarde__cijfer">± {{ puntenPerSom }}</span>
+      <span class="waarde__uitleg">
+        punten per juiste som — samen zo'n {{ rondeWaarde }} voor deze ronde
+      </span>
+    </p>
+
     <button type="button" class="start" :disabled="!magStarten" @click="starten">Starten</button>
     <p v-if="!heeftNaam" class="hint">Vul eerst je naam in.</p>
     <p v-else-if="gekozen.length === 0" class="hint">Kies minstens één tafel.</p>
-    <p v-else class="hint">Hoe sneller je antwoordt, hoe meer punten je verdient.</p>
+    <p v-else class="hint">
+      Moeilijke tafels, delen en een strakke klok leveren meer punten op. Drie juiste antwoorden op
+      rij geven bonus.
+    </p>
   </section>
 </template>
 
@@ -280,6 +294,33 @@ h2 {
   cursor: pointer;
 }
 
+.waarde {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 24rem;
+  margin-top: 1.5rem;
+  padding: 0.6rem 1rem;
+  border-radius: 1rem;
+  background: var(--color-background-soft);
+  text-align: center;
+}
+
+.waarde__cijfer {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--maal-primair);
+  font-variant-numeric: tabular-nums;
+}
+
+.waarde__uitleg {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
 .start {
   font-family: inherit;
   font-size: 1.4rem;
@@ -293,6 +334,11 @@ h2 {
   cursor: pointer;
   box-shadow: 0 6px 0 var(--maal-goed-diep);
   transition: transform 0.12s ease;
+}
+
+/* De waardekaart geeft al lucht; dan hoeft de knop er niet nog eens bij. */
+.waarde + .start {
+  margin-top: 0.5rem;
 }
 
 .start:active:not(:disabled) {
