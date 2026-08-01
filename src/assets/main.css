@@ -1,9 +1,15 @@
 @import './base.css';
 
-/* Kleuren van de maaltafel-oefening */
+/*
+ * Elke oefening heeft een eigen kleur, zodat meteen te zien is waar je zit:
+ * paars voor de maaltafels, rood voor het Frans. Goed, fout en ster zijn
+ * gedeeld.
+ */
 :root {
   --maal-primair: #6d5efc;
   --maal-primair-diep: #4b3fd1;
+  --frans-primair: #d6336c;
+  --frans-primair-diep: #a61e4d;
   --maal-goed: #22a06b;
   --maal-goed-diep: #178053;
   --maal-fout: #e8590c;
@@ -15,6 +21,8 @@
   :root {
     --maal-primair: #9d92ff;
     --maal-primair-diep: #6d5efc;
+    --frans-primair: #ff8cb0;
+    --frans-primair-diep: #d6336c;
     --maal-goed: #3ddc97;
     --maal-goed-diep: #22a06b;
     --maal-fout: #ff9f5a;

@@ -49,7 +49,7 @@ const { ranglijst, wijzig, verwijder, wis } = useScorebord()
 // Het bord staat dichtgeklapt zodat het startscherm overzichtelijk blijft. Het
 // volgt het gekozen aantal sommen, want daar gaat de ranglijst per stuk over.
 const toonBord = ref(false)
-const bordPosten = computed(() => ranglijst(aantal.value))
+const bordPosten = computed(() => ranglijst('maaltafels', aantal.value))
 
 function wissel(tafel: number) {
   gekozen.value = gekozen.value.includes(tafel)
@@ -184,7 +184,7 @@ function starten() {
       v-if="toonBord"
       :posten="bordPosten"
       :aantal="aantal"
-      @wissen="wis"
+      @wissen="wis('maaltafels')"
       @wijzigen="wijzig"
       @verwijderen="verwijder"
     />

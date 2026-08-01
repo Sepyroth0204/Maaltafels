@@ -6,55 +6,55 @@ const { bewaar, ranglijst, plaatsVan, wijzig, verwijder, wis } = useScorebord()
 
 function uitslag(extra: Partial<Omit<Scorepost, 'id' | 'datum'>> = {}) {
   return bewaar({
+    spel: 'maaltafels',
     naam: 'Kind',
     punten: 100,
     goed: 10,
     totaal: 10,
     tijdMs: 30000,
-    tafels: [2],
-    bewerking: 'maal',
+    oefening: 'tafel 2 ×',
     limietSeconden: 10,
     ...extra,
   })
 }
 
 describe('useScorebord', () => {
-  beforeEach(wis)
+  beforeEach(() => wis())
 
   it('zet de meeste punten bovenaan', () => {
     uitslag({ naam: 'Sam', punten: 120 })
     const beste = uitslag({ naam: 'Noor', punten: 180 })
     uitslag({ naam: 'Wout', punten: 150 })
 
-    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Noor', 'Wout', 'Sam'])
-    expect(plaatsVan(beste, 10)).toBe(1)
+    expect(ranglijst('maaltafels', 10).map((post) => post.naam)).toEqual(['Noor', 'Wout', 'Sam'])
+    expect(plaatsVan(beste, 'maaltafels', 10)).toBe(1)
   })
 
   it('laat bij evenveel punten de snelste winnen', () => {
     uitslag({ naam: 'Traag', punten: 140, tijdMs: 40000 })
     uitslag({ naam: 'Snel', punten: 140, tijdMs: 22000 })
 
-    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Snel', 'Traag'])
+    expect(ranglijst('maaltafels', 10).map((post) => post.naam)).toEqual(['Snel', 'Traag'])
   })
 
   it('houdt oefeningen van verschillende lengte uit elkaar', () => {
     uitslag({ naam: 'Tien', totaal: 10 })
     uitslag({ naam: 'Twintig', totaal: 20, punten: 300 })
 
-    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Tien'])
-    expect(ranglijst(20).map((post) => post.naam)).toEqual(['Twintig'])
+    expect(ranglijst('maaltafels', 10).map((post) => post.naam)).toEqual(['Tien'])
+    expect(ranglijst('maaltafels', 20).map((post) => post.naam)).toEqual(['Twintig'])
   })
 
   it('wist alle uitslagen', () => {
     uitslag()
     wis()
 
-    expect(ranglijst(10)).toEqual([])
+    expect(ranglijst('maaltafels', 10)).toEqual([])
   })
 })
 
 describe('handmatig bijstellen', () => {
-  beforeEach(wis)
+  beforeEach(() => wis())
 
   it('past punten aan en sorteert de ranglijst opnieuw', () => {
     uitslag({ naam: 'Sam', punten: 120 })
@@ -62,8 +62,8 @@ describe('handmatig bijstellen', () => {
 
     wijzig(noor, { punten: 200 })
 
-    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Noor', 'Sam'])
-    expect(plaatsVan(noor, 10)).toBe(1)
+    expect(ranglijst('maaltafels', 10).map((post) => post.naam)).toEqual(['Noor', 'Sam'])
+    expect(plaatsVan(noor, 'maaltafels', 10)).toBe(1)
   })
 
   it('past een naam aan zonder de rest van de uitslag te raken', () => {
@@ -71,7 +71,7 @@ describe('handmatig bijstellen', () => {
 
     wijzig(id, { naam: '  Wouter  ' })
 
-    const post = ranglijst(10)[0]!
+    const post = ranglijst('maaltafels', 10)[0]!
     expect(post.naam).toBe('Wouter')
     expect(post.punten).toBe(130)
     expect(post.goed).toBe(9)
@@ -81,13 +81,13 @@ describe('handmatig bijstellen', () => {
     const id = uitslag({ punten: 100 })
 
     wijzig(id, { punten: -50 })
-    expect(ranglijst(10)[0]?.punten).toBe(0)
+    expect(ranglijst('maaltafels', 10)[0]?.punten).toBe(0)
 
     wijzig(id, { punten: 12.6 })
-    expect(ranglijst(10)[0]?.punten).toBe(13)
+    expect(ranglijst('maaltafels', 10)[0]?.punten).toBe(13)
 
     wijzig(id, { punten: 10 ** 9 })
-    expect(ranglijst(10)[0]?.punten).toBe(MAX_PUNTEN)
+    expect(ranglijst('maaltafels', 10)[0]?.punten).toBe(MAX_PUNTEN)
   })
 
   it('laat de uitslag met rust bij lege of onzinnige invoer', () => {
@@ -96,8 +96,8 @@ describe('handmatig bijstellen', () => {
     wijzig(id, { naam: '   ' })
     wijzig(id, { punten: Number.NaN })
 
-    expect(ranglijst(10)[0]?.naam).toBe('Lotte')
-    expect(ranglijst(10)[0]?.punten).toBe(140)
+    expect(ranglijst('maaltafels', 10)[0]?.naam).toBe('Lotte')
+    expect(ranglijst('maaltafels', 10)[0]?.punten).toBe(140)
   })
 
   it('verwijdert een losse uitslag en laat de andere staan', () => {
@@ -106,6 +106,6 @@ describe('handmatig bijstellen', () => {
 
     verwijder(weg)
 
-    expect(ranglijst(10).map((post) => post.naam)).toEqual(['Blijft'])
+    expect(ranglijst('maaltafels', 10).map((post) => post.naam)).toEqual(['Blijft'])
   })
 })

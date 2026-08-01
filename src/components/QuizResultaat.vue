@@ -43,7 +43,9 @@ const gemiddeldeTijd = computed(() =>
   props.beurten.length === 0 ? 0 : props.tijdMs / props.beurten.length,
 )
 
-const posten = computed<Scorepost[]>(() => (props.wedstrijd ? ranglijst(props.totaal) : []))
+const posten = computed<Scorepost[]>(() =>
+  props.wedstrijd ? ranglijst('maaltafels', props.totaal) : [],
+)
 const plaats = computed(() =>
   props.postId ? posten.value.findIndex((post) => post.id === props.postId) + 1 : 0,
 )
@@ -104,7 +106,7 @@ const plaats = computed(() =>
       :posten="posten"
       :aantal="totaal"
       :markeer-id="postId"
-      @wissen="wis"
+      @wissen="wis('maaltafels')"
       @wijzigen="wijzig"
       @verwijderen="verwijder"
     />

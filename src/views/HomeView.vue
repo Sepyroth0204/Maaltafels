@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import QuizResultaat from '@/components/QuizResultaat.vue'
 import QuizVraag from '@/components/QuizVraag.vue'
 import TafelKiezer from '@/components/TafelKiezer.vue'
-import { useQuiz } from '@/composables/useQuiz'
+import { oefeningTekst, useQuiz } from '@/composables/useQuiz'
 import { bewaarNaam, useScorebord } from '@/composables/useScorebord'
 
 const {
@@ -45,13 +45,13 @@ watch(fase, (nieuweFase) => {
 
   bewaarNaam(instellingen.value.naam)
   laatstePostId.value = bewaar({
+    spel: 'maaltafels',
     naam: instellingen.value.naam,
     punten: punten.value,
     goed: aantalGoed.value,
     totaal: totaal.value,
     tijdMs: tijdMs.value,
-    tafels: instellingen.value.tafels,
-    bewerking: instellingen.value.bewerking,
+    oefening: oefeningTekst(instellingen.value.tafels, instellingen.value.bewerking),
     limietSeconden: instellingen.value.limietSeconden,
   })
 })

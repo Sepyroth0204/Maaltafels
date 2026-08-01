@@ -10,8 +10,11 @@ const props = withDefaults(
     aantal: number
     markeerId?: string
     maximum?: number
+    /** Bepaalt de accentkleur en het woord in de kop. */
+    accent?: 'maal' | 'frans'
+    eenheid?: string
   }>(),
-  { markeerId: undefined, maximum: 10 },
+  { markeerId: undefined, maximum: 10, accent: 'maal', eenheid: 'sommen' },
 )
 
 const emit = defineEmits<{
@@ -21,7 +24,6 @@ const emit = defineEmits<{
 }>()
 
 const MEDAILLES = ['🥇', '🥈', '🥉']
-const BEWERKING_TEKEN = { maal: '×', deel: ':', beide: '× :' } as const
 const PIN_LENGTE = 4
 
 const { ontgrendeld, ontgrendel, vergrendel } = useBeheer()
@@ -35,15 +37,6 @@ const pinVeld = useTemplateRef<HTMLInputElement>('pinVeld')
 const zichtbaar = computed(() =>
   ontgrendeld.value ? props.posten : props.posten.slice(0, props.maximum),
 )
-
-/** "tafels 3, 7 ×" — zodat te zien is waarom de ene uitslag zwaarder telt dan de andere. */
-function oefeningTekst(post: Scorepost): string {
-  const tafels =
-    post.tafels.length === 10
-      ? 'alle tafels'
-      : `${post.tafels.length === 1 ? 'tafel' : 'tafels'} ${post.tafels.join(', ')}`
-  return `${tafels} ${BEWERKING_TEKEN[post.bewerking]}`
-}
 
 /** Staat de nieuwe uitslag buiten de top? Dan tonen we die er los onder. */
 const eigenPlaats = computed(() =>
@@ -114,9 +107,9 @@ function pasPuntenAan(post: Scorepost, gebeurtenis: Event) {
 </script>
 
 <template>
-  <section class="bord">
+  <section class="bord" :class="`bord--${accent}`">
     <header>
-      <h3>Scorebord · {{ aantal }} sommen</h3>
+      <h3>Scorebord · {{ aantal }} {{ eenheid }}</h3>
       <button v-if="posten.length > 0" type="button" class="wis" @click="wisselSlot">
         {{ ontgrendeld ? 'Klaar' : 'Bijstellen' }}
       </button>
@@ -142,7 +135,7 @@ function pasPuntenAan(post: Scorepost, gebeurtenis: Event) {
     </form>
 
     <p v-if="posten.length === 0" class="leeg">
-      Nog geen uitslagen voor {{ aantal }} sommen. Wie zet de eerste tijd neer?
+      Nog geen uitslagen voor {{ aantal }} {{ eenheid }}. Wie zet de eerste tijd neer?
     </p>
 
     <ol v-else class="lijst">
@@ -191,7 +184,7 @@ function pasPuntenAan(post: Scorepost, gebeurtenis: Event) {
 
         <span class="detail">
           {{ post.goed }}/{{ post.totaal }} · {{ tijdTekst(post.tijdMs) }} ·
-          {{ oefeningTekst(post) }}
+          {{ post.oefening }}
         </span>
       </li>
     </ol>
@@ -211,7 +204,7 @@ function pasPuntenAan(post: Scorepost, gebeurtenis: Event) {
         <span class="naam">{{ buitenTop.naam }}</span>
         <span class="detail">
           {{ buitenTop.goed }}/{{ buitenTop.totaal }} · {{ tijdTekst(buitenTop.tijdMs) }} ·
-          {{ oefeningTekst(buitenTop) }}
+          {{ buitenTop.oefening }}
         </span>
         <span class="punten">{{ buitenTop.punten }}</span>
       </li>
@@ -221,6 +214,8 @@ function pasPuntenAan(post: Scorepost, gebeurtenis: Event) {
 
 <style scoped>
 .bord {
+  --bord-accent: var(--maal-primair);
+
   width: 100%;
   max-width: 26rem;
   margin-top: 1.5rem;
@@ -228,6 +223,10 @@ function pasPuntenAan(post: Scorepost, gebeurtenis: Event) {
   border-radius: 1rem;
   background: var(--color-background-soft);
   text-align: left;
+}
+
+.bord--frans {
+  --bord-accent: var(--frans-primair);
 }
 
 header {
@@ -285,7 +284,7 @@ h3 {
 }
 
 .post.eigen {
-  background: var(--maal-primair);
+  background: var(--bord-accent);
   color: #fff;
 }
 
@@ -311,7 +310,7 @@ h3 {
 .punten {
   font-size: 1.2rem;
   font-weight: 700;
-  color: var(--maal-primair);
+  color: var(--bord-accent);
   grid-column: 3;
   grid-row: 1 / span 2;
   align-self: center;
@@ -367,7 +366,7 @@ h3 {
 }
 
 .pin__veld:focus {
-  border-color: var(--maal-primair);
+  border-color: var(--bord-accent);
   outline: none;
 }
 
@@ -396,7 +395,7 @@ h3 {
 }
 
 .veld:focus {
-  border-color: var(--maal-primair);
+  border-color: var(--bord-accent);
   outline: none;
 }
 
@@ -407,7 +406,7 @@ h3 {
 .veld--punten {
   grid-column: 3;
   text-align: right;
-  color: var(--maal-primair);
+  color: var(--bord-accent);
   font-variant-numeric: tabular-nums;
 }
 

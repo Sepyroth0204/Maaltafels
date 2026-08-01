@@ -10,13 +10,13 @@ const { vergrendel } = useBeheer()
 function post(extra: Partial<Scorepost> = {}): Scorepost {
   return {
     id: 'a1',
+    spel: 'maaltafels',
     naam: 'Noor',
     punten: 150,
     goed: 9,
     totaal: 10,
     tijdMs: 30000,
-    tafels: [7],
-    bewerking: 'maal',
+    oefening: 'tafel 7 ×',
     limietSeconden: 10,
     datum: '2026-08-01T10:00:00.000Z',
     ...extra,

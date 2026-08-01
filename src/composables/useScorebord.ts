@@ -1,12 +1,20 @@
 import { ref } from 'vue'
-import type { BewerkingKeuze } from './useQuiz'
+
+/** De twee oefeningen die punten op hetzelfde bord zetten. */
+export type Spel = 'maaltafels' | 'frans'
+
+export const SPELLEN: { id: Spel; naam: string }[] = [
+  { id: 'maaltafels', naam: 'Maaltafels' },
+  { id: 'frans', naam: 'Franse woordjes' },
+]
 
 /**
- * v2: de puntentelling weegt sinds kort de moeilijkheid van elke som mee. Oude
- * uitslagen zijn daardoor niet meer te vergelijken, dus die laten we achter
- * onder de vorige sleutel in plaats van ze in dezelfde ranglijst te mengen.
+ * v3: er is een tweede spel bijgekomen, dus elke uitslag zegt nu bij welk spel
+ * hij hoort en draagt een kant-en-klare omschrijving van de oefening. Oude
+ * uitslagen van v2 worden bij het eerste gebruik omgezet naar maaltafels.
  */
-const SLEUTEL = 'maaltafels-scorebord-v2'
+const SLEUTEL = 'maaltafels-scorebord-v3'
+const OUDE_SLEUTEL = 'maaltafels-scorebord-v2'
 const NAAM_SLEUTEL = 'maaltafels-naam'
 /** Zo veel uitslagen bewaren we; daarna vallen de oudste weg. */
 const MAX_POSTEN = 200
@@ -17,27 +25,73 @@ export const MAX_NAAM = 16
 
 export interface Scorepost {
   id: string
+  spel: Spel
   naam: string
   punten: number
   goed: number
   totaal: number
   tijdMs: number
-  tafels: number[]
-  bewerking: BewerkingKeuze
+  /** Korte omschrijving, bv. "tafels 3, 7 ×" of "kleuren, dieren · FR → NL". */
+  oefening: string
   limietSeconden: number
   datum: string
 }
 
-function lees(): Scorepost[] {
+/** Zoals een uitslag er in v2 uitzag: altijd maaltafels, met losse velden. */
+interface OudeScorepost {
+  id: string
+  naam: string
+  punten: number
+  goed: number
+  totaal: number
+  tijdMs: number
+  tafels?: number[]
+  bewerking?: 'maal' | 'deel' | 'beide'
+  limietSeconden: number
+  datum: string
+}
+
+const OUD_TEKEN = { maal: '×', deel: ':', beide: '× :' }
+
+function lees(sleutel: string): unknown {
   try {
-    const ruw = localStorage.getItem(SLEUTEL)
-    if (!ruw) return []
-    const data: unknown = JSON.parse(ruw)
-    return Array.isArray(data) ? (data as Scorepost[]) : []
+    const ruw = localStorage.getItem(sleutel)
+    return ruw ? JSON.parse(ruw) : undefined
   } catch {
     // Kapotte of geblokkeerde opslag mag het spel niet tegenhouden.
-    return []
+    return undefined
   }
+}
+
+/** Zet een v2-uitslag om naar de nieuwe vorm; de tafels worden de omschrijving. */
+function migreer(oud: OudeScorepost): Scorepost {
+  const tafels = oud.tafels ?? []
+  const namen =
+    tafels.length === 10
+      ? 'alle tafels'
+      : tafels.length === 0
+        ? 'maaltafels'
+        : `${tafels.length === 1 ? 'tafel' : 'tafels'} ${tafels.join(', ')}`
+  return {
+    id: oud.id,
+    spel: 'maaltafels',
+    naam: oud.naam,
+    punten: oud.punten,
+    goed: oud.goed,
+    totaal: oud.totaal,
+    tijdMs: oud.tijdMs,
+    oefening: `${namen} ${OUD_TEKEN[oud.bewerking ?? 'maal']}`.trim(),
+    limietSeconden: oud.limietSeconden,
+    datum: oud.datum,
+  }
+}
+
+function beginstand(): Scorepost[] {
+  const nieuw = lees(SLEUTEL)
+  if (Array.isArray(nieuw)) return nieuw as Scorepost[]
+
+  const oud = lees(OUDE_SLEUTEL)
+  return Array.isArray(oud) ? (oud as OudeScorepost[]).map(migreer) : []
 }
 
 function schrijf(lijst: Scorepost[]) {
@@ -49,7 +103,7 @@ function schrijf(lijst: Scorepost[]) {
 }
 
 // Eén gedeelde lijst voor de hele app, zodat elk scherm dezelfde uitslagen ziet.
-const posten = ref<Scorepost[]>(lees())
+const posten = ref<Scorepost[]>(beginstand())
 
 export function laatsteNaam(): string {
   try {
@@ -79,18 +133,22 @@ export function useScorebord() {
   }
 
   /**
-   * De ranglijst voor oefeningen van dezelfde lengte, want 30 sommen leveren
-   * nu eenmaal meer punten op dan 10. Meeste punten eerst, bij gelijke stand
-   * wint de snelste.
+   * De ranglijst per spel én per rondelengte, want 30 vragen leveren nu eenmaal
+   * meer punten op dan 10. Meeste punten eerst, bij gelijke stand wint de
+   * snelste.
    */
-  function ranglijst(aantal: number): Scorepost[] {
+  function ranglijst(spel: Spel, aantal: number): Scorepost[] {
     return posten.value
-      .filter((post) => post.totaal === aantal)
+      .filter((post) => post.spel === spel && post.totaal === aantal)
       .sort((a, b) => b.punten - a.punten || a.tijdMs - b.tijdMs)
   }
 
-  function plaatsVan(id: string, aantal: number): number {
-    return ranglijst(aantal).findIndex((post) => post.id === id) + 1
+  function plaatsVan(id: string, spel: Spel, aantal: number): number {
+    return ranglijst(spel, aantal).findIndex((post) => post.id === id) + 1
+  }
+
+  function voorSpel(spel: Spel): Scorepost[] {
+    return posten.value.filter((post) => post.spel === spel)
   }
 
   /**
@@ -121,10 +179,11 @@ export function useScorebord() {
     schrijf(posten.value)
   }
 
-  function wis() {
-    posten.value = []
+  /** Zonder spel wist dit alles; met een spel alleen dat ene bord. */
+  function wis(spel?: Spel) {
+    posten.value = spel ? posten.value.filter((post) => post.spel !== spel) : []
     schrijf(posten.value)
   }
 
-  return { posten, bewaar, ranglijst, plaatsVan, wijzig, verwijder, wis }
+  return { posten, bewaar, ranglijst, plaatsVan, voorSpel, wijzig, verwijder, wis }
 }

@@ -136,6 +136,14 @@ export function puntenVoor(
   return Math.round(basis * somFactor(som) * tempoFactor(limietSeconden) * reeksFactor(reeks))
 }
 
+/** "tafels 3, 7 ×" — de omschrijving die mee naar het scorebord gaat. */
+export function oefeningTekst(tafels: number[], keuze: BewerkingKeuze): string {
+  const teken = keuze === 'maal' ? '×' : keuze === 'deel' ? ':' : '× :'
+  if (tafels.length === 0) return `maaltafels ${teken}`
+  if (tafels.length === MAX_MAAL) return `alle tafels ${teken}`
+  return `${tafels.length === 1 ? 'tafel' : 'tafels'} ${tafels.join(', ')} ${teken}`
+}
+
 export function tijdTekst(ms: number): string {
   const seconden = ms / 1000
   if (seconden < 60) return `${seconden.toFixed(1).replace('.', ',')} s`

@@ -11,13 +11,13 @@ const { bewaar, wis } = useScorebord()
 
 function uitslag(extra: Partial<Omit<Scorepost, 'id' | 'datum'>> = {}) {
   return bewaar({
+    spel: 'maaltafels',
     naam: 'Noor',
     punten: 150,
     goed: 9,
     totaal: 10,
     tijdMs: 30000,
-    tafels: [7],
-    bewerking: 'maal',
+    oefening: 'tafel 7 ×',
     limietSeconden: 10,
     ...extra,
   })
